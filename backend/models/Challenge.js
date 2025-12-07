@@ -8,6 +8,7 @@ const challengeSchema = new mongoose.Schema({
   dateCreated: { type: Date, default: Date.now },
   approved: { type: Boolean, default: false },
   archived: { type: Boolean, default: false }, // pour archiver si date dépassée
+  createdBy: { type: String, required: true },
   participants: [{ 
     name: String,
     proof: String,

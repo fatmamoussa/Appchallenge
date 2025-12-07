@@ -5,12 +5,14 @@ const {
   login,
   register,
   submitProofAuth,
-  getSubmissions
+  getSubmissions,
+  deleteAllSubmissions
 } = require('../controllers/authController');
 
 router.post('/login', login);
 router.post('/register', register);
 router.post('/submit-proof', submitProofAuth);
 router.get('/submissions/:name', getSubmissions);
+router.delete('/submissions', deleteAllSubmissions);
 
 module.exports = router;

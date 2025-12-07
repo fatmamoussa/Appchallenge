@@ -20,12 +20,15 @@ export default function ChallengeList() {
       const res = await getChallenges();
       console.log("Challenges from API:", res.data);
 
+      // CORRECTION ICI: Utilisez createdBy, pas creator
       const safeChallenges = res.data.challenges.map(c => ({
         ...c,
         participants: c.participants || [],
-        creator: c.creator || "Unknown"
+        // CHANGEMENT: createdBy au lieu de creator
+        createdBy: c.createdBy || "Unknown"
       }));
 
+      console.log("Processed challenges:", safeChallenges); // Pour déboguer
       setChallenges(safeChallenges);
     } catch (err) {
       console.error("Error fetching challenges:", err);
@@ -190,7 +193,8 @@ export default function ChallengeList() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {challenges.map((c) => {
-              const isCreator = user?.name?.toLowerCase() === c.creator?.toLowerCase();
+              // CORRECTION ICI: Utilisez createdBy au lieu de creator
+              const isCreator = user?.name?.toLowerCase() === c.createdBy?.toLowerCase();
               const canEdit = isAdmin || isCreator;
               const hasParticipated = c.participants?.some(p => p.name === user?.name);
 
@@ -214,7 +218,8 @@ export default function ChallengeList() {
                     <div className="space-y-3 mb-6">
                       <div className="flex items-center gap-2 text-gray-600">
                         <span className="font-semibold">👤 Créateur:</span>
-                        <span>{c.creator}</span>
+                        {/* CORRECTION ICI: Affichez createdBy */}
+                        <span>{c.createdBy}</span>
                       </div>
                       <div className="flex items-center gap-2 text-gray-600">
                         <span className="font-semibold">📅 Date limite:</span>
@@ -230,7 +235,7 @@ export default function ChallengeList() {
 
                     {/* Action Buttons */}
                     <div className="flex flex-wrap gap-3">
-                      {!isAdmin && !c.archived && (
+                      {!isAdmin && !c.archived && c.approved &&  (
                         <button
                           onClick={() => handleParticipate(c._id)}
                           className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold rounded-lg transition-all duration-200 shadow-md hover:shadow-lg flex items-center gap-2"

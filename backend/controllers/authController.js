@@ -87,4 +87,17 @@ const getSubmissions = async (req, res) => {
   res.status(200).json({ submissions: participant.submissions });
 };
 
-module.exports = { login,register, submitProofAuth, getSubmissions };
+
+const deleteAllSubmissions = async (req, res) => {
+  try {
+    // Supprime toutes les soumissions de tous les utilisateurs
+    await User.updateMany({}, { $set: { submissions: [] } });
+
+    res.status(200).json({ message: "Toutes les soumissions ont été supprimées !" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+module.exports = { login,register, submitProofAuth, getSubmissions,deleteAllSubmissions };

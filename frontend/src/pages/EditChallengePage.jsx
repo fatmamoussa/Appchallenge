@@ -35,7 +35,12 @@ function EditChallengePage() {
           dueDate: challenge.dueDate?.split("T")[0],
         });
 
-        setCreatorName(challenge.creator);
+        // CORRECTION ICI: Utilisez createdBy au lieu de creator
+        setCreatorName(challenge.createdBy || challenge.creator);
+        
+        console.log("Challenge loaded:", challenge);
+        console.log("Creator name from challenge:", challenge.createdBy);
+        console.log("Current user:", storedUser?.name);
       } catch (error) {
         console.error(error);
         alert("Erreur lors du chargement du challenge");
@@ -71,8 +76,16 @@ function EditChallengePage() {
     );
   }
 
+  // CORRECTION ICI: Comparaison avec creatorName qui contient createdBy
   const isAdmin = user?.name?.toLowerCase() === "fatma";
   const canEdit = isAdmin || (user?.name?.toLowerCase() === String(creatorName)?.toLowerCase());
+
+  console.log("Can edit check:", {
+    userName: user?.name,
+    creatorName: creatorName,
+    isAdmin: isAdmin,
+    canEdit: canEdit
+  });
 
   if (!canEdit) {
     return (
@@ -86,6 +99,10 @@ function EditChallengePage() {
             <p className="text-red-600 font-medium">
               Vous n'êtes pas autorisé à modifier ce challenge.
             </p>
+            <div className="mt-4 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
+              <p>Créateur du challenge: <strong>{creatorName}</strong></p>
+              <p>Vous êtes connecté en tant que: <strong>{user?.name}</strong></p>
+            </div>
           </div>
           <div className="flex justify-end">
             <button
@@ -107,7 +124,9 @@ function EditChallengePage() {
           {/* Header */}
           <div className="bg-gradient-to-r from-emerald-600 to-teal-600 p-8">
             <h2 className="text-3xl font-bold text-white text-center">Modifier un Challenge</h2>
-            <p className="text-emerald-100 text-center mt-2">Mettez à jour les détails de votre challenge</p>
+            <p className="text-emerald-100 text-center mt-2">
+              Créé par: <span className="font-bold">{creatorName}</span>
+            </p>
           </div>
 
           {/* Form */}

@@ -32,25 +32,29 @@ export const getSubmissions = (name) =>
 export const getChallenges = () => 
   api.get("/challenges");
 
-// Ajouter un challenge (admin)
+// Ajouter un challenge
 export const addChallenge = (challengeData) => {
   const user = JSON.parse(localStorage.getItem("user"));
+  
+  // CORRECTION ICI: Envoyer createdBy au lieu de creator
   const dataWithCreator = {
     ...challengeData,
-    creator: user?.name || "Unknown"
+    createdBy: user?.name || "Unknown" // Changé de creator à createdBy
   };
+  
+  console.log("Sending challenge data with createdBy:", dataWithCreator);
   return api.post("/challenges", dataWithCreator);
 };
 
-// Mettre à jour un challenge (admin)
+// Mettre à jour un challenge
 export const updateChallenge = (id, challengeData) =>
   api.put(`/challenges/${id}`, challengeData);
 
-// Archiver un challenge manuellement (admin)
+// Archiver un challenge manuellement
 export const archiveChallenge = (id) =>
   api.put(`/challenges/${id}/archive`);
 
-// Approuver un challenge (admin)
+// Approuver un challenge
 export const approveChallenge = (id) =>
   api.put(`/challenges/${id}/approve`);
 
@@ -58,7 +62,7 @@ export const approveChallenge = (id) =>
 export const participate = (id, userName) =>
   api.post(`/challenges/${id}/participate`, { userName });
 
-// Soumettre une preuve (version challenge)
+// Soumettre une preuve
 export const submitProof = (proofData) =>
   api.post("/challenges/submit-proof", proofData);
 

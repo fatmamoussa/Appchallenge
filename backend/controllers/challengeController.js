@@ -1,4 +1,6 @@
 const Challenge = require("../models/Challenge");
+const User = require("../models/auth"); // Ajouté pour utiliser User
+
 const getChallenges = async (req, res) => {
   try {
     // Récupérer tous les challenges
@@ -18,25 +20,20 @@ const getChallenges = async (req, res) => {
   }
 };
 
-  
-
-// Ajouter un challenge (admin)
+// Ajouter un challenge
 const addChallenge = async (req, res) => {
   try {
-    const { title, description, dueDate, category } = req.body;
+    const { title, description, dueDate, category, createdBy } = req.body; // Ajouté createdBy
     
     if(!title || !description || !dueDate) 
       return res.status(400).json({ message: "Champs obligatoires manquants" });
-
-    // Récupérer le créateur depuis le body (envoyé par le frontend)
-    const creator = req.body.creator || "Unknown";
 
     const newChallenge = new Challenge({ 
       title, 
       description, 
       dueDate, 
       category,
-      creator // Ajout du créateur ici
+      createdBy: createdBy || "Unknown" // Modifié: creator → createdBy
     });
     
     await newChallenge.save();
@@ -50,12 +47,11 @@ const addChallenge = async (req, res) => {
   }
 };
 
-
-// Mettre à jour un challenge (admin)
+// Mettre à jour un challenge
 const updateChallenge = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, dueDate } = req.body;
+    const { title, description, dueDate, createdBy } = req.body; // Ajouté createdBy
 
     const challenge = await Challenge.findById(id);
     if(!challenge) return res.status(404).json({ message: "Challenge non trouvé" });
@@ -63,6 +59,7 @@ const updateChallenge = async (req, res) => {
     if(title) challenge.title = title;
     if(description) challenge.description = description;
     if(dueDate) challenge.dueDate = dueDate;
+    if(createdBy) challenge.createdBy = createdBy; // Optionnel: pour modifier le créateur
 
     await challenge.save();
     res.status(200).json({ message: "Challenge mis à jour !", challenge });
@@ -71,7 +68,7 @@ const updateChallenge = async (req, res) => {
   }
 };
 
-// Archiver un challenge manuellement (optionnel)
+// Archiver un challenge manuellement
 const archiveChallenge = async (req, res) => {
   try {
     const { id } = req.params;
@@ -86,8 +83,8 @@ const archiveChallenge = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-// Participant soumet sa preuve
-// Backend - challengeController.js ou authController.js
+
+// Soumettre une preuve
 const submitProof = async (req, res) => {
   try {
     const { name, proof, challengeId } = req.body;
@@ -103,6 +100,12 @@ const submitProof = async (req, res) => {
     // Vérifier challenge
     const challenge = await Challenge.findById(challengeId);
     if (!challenge) return res.status(404).json({ message: "Challenge non trouvé" });
+
+    // Vérifier si l'utilisateur a déjà soumis une preuve pour ce challenge
+    const alreadySubmitted = challenge.participants.some(p => p.name === name);
+    if (alreadySubmitted) {
+      return res.status(400).json({ message: "Vous avez déjà soumis une preuve pour ce challenge" });
+    }
 
     // Ajouter la soumission à l'utilisateur
     user.submissions.push({
@@ -120,11 +123,17 @@ const submitProof = async (req, res) => {
     });
     await challenge.save();
 
-    res.status(200).json({ message: "Preuve soumise !", user, challenge });
+    res.status(200).json({ 
+      message: "Preuve soumise avec succès !", 
+      user, 
+      challenge 
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
+
+// Participer à un challenge (sans preuve)
 const participate = async (req, res) => {
   try {
     const challenge = await Challenge.findById(req.params.id);
@@ -134,32 +143,50 @@ const participate = async (req, res) => {
 
     // Vérifier si l'utilisateur a déjà participé
     if (challenge.participants.some(p => p.name === userName)) {
-      return res.status(400).json({ message: "Vous avez déjà participé." });
+      return res.status(400).json({ message: "Vous avez déjà participé à ce challenge." });
     }
 
-    // Ajouter la participation
-    challenge.participants.push({ name: userName, dateSubmitted: new Date() });
+    // Ajouter la participation (sans preuve pour l'instant)
+    challenge.participants.push({ 
+      name: userName, 
+      dateSubmitted: new Date() 
+    });
     await challenge.save();
 
-    res.json({ message: "Participation enregistrée.", participantsCount: challenge.participants.length });
+    res.status(200).json({ 
+      message: "Participation enregistrée avec succès !", 
+      participantsCount: challenge.participants.length 
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
 
-
+// Approuver un challenge
 const approveChallenge = async (req, res) => {
-    try {
-      const { id } = req.params;
-      const challenge = await Challenge.findById(id);
-      if (!challenge) return res.status(404).json({ message: "Challenge non trouvé" });
-  
-      challenge.approved = true;
-      await challenge.save();
-  
-      res.status(200).json({ message: "Challenge approuvé !", challenge });
-    } catch (error) {
-      res.status(500).json({ message: error.message });
-    }
-  };
-module.exports = { getChallenges, addChallenge, updateChallenge, archiveChallenge, submitProof , participate,approveChallenge };
+  try {
+    const { id } = req.params;
+    const challenge = await Challenge.findById(id);
+    if (!challenge) return res.status(404).json({ message: "Challenge non trouvé" });
+
+    challenge.approved = true;
+    await challenge.save();
+
+    res.status(200).json({ 
+      message: "Challenge approuvé avec succès !", 
+      challenge 
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { 
+  getChallenges, 
+  addChallenge, 
+  updateChallenge, 
+  archiveChallenge, 
+  submitProof, 
+  participate, 
+  approveChallenge 
+};
